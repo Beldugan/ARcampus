@@ -136,17 +136,17 @@ export function buildBuilding(scene) {
       g.position.set((a + b) / 2, base + zt + 0.08, -(mid - 1.9)); add(g);
       for (const p of [a - 0.2, b + 0.2]) for (let k = 0; k < 5; k++) box(p - .075, mid - 0.45, p + .075, mid - 0.3, base + k * .2, base + (k + 1) * .2, k % 2 ? m.alu : m.lineY);
     } else if (tip === 'door' || tip === 'door2' || tip === 'slide') {
-      rect(a, a + 0.06, 0, zt, m.alu, th + 0.04); rect(b - 0.06, b, 0, zt, m.alu, th + 0.04); rect(a, b, zt - 0.06, zt, m.alu, th + 0.04);
-      rect(a, b, 0, 0.012, m.slab, th + 0.02);
+      rect(a, a + 0.06, zb, zt, m.alu, th + 0.04); rect(b - 0.06, b, zb, zt, m.alu, th + 0.04); rect(a, b, zt - 0.06, zt, m.alu, th + 0.04);
+      rect(a, b, zb, zb + 0.012, m.slab, th + 0.02);
       const leaves = tip === 'door2' ? [[a + 0.06, (b - a - 0.12) / 2, false], [b - 0.06, (b - a - 0.12) / 2, true]] : [[a + 0.06, b - a - 0.12, false]];
       for (const [hinge, w, mirror] of leaves) {
-        const hl = zt - 0.08, pivot = new THREE.Group(), leaf = new THREE.Group(), s = mirror ? -1 : 1;
+        const hl = zt - zb - 0.08, pivot = new THREE.Group(), leaf = new THREE.Group(), s = mirror ? -1 : 1;
         if (ext || tip === 'slide') {
           const fr = (lw, lh, px, py) => { const q = new THREE.Mesh(new THREE.BoxGeometry(lw, lh, 0.05), m.alu); q.position.set(s * px, py, 0); q.castShadow = true; leaf.add(q); };
           fr(w, 0.1, w / 2, 0.05); fr(w, 0.08, w / 2, hl - 0.04); fr(0.08, hl, 0.04, hl / 2); fr(0.08, hl, w - 0.04, hl / 2);
           const gl = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, hl - 0.2, 0.012), tip === 'slide' ? m.galv : m.glass); gl.position.set(s * w / 2, hl / 2, 0); leaf.add(gl);
         } else {
-          const q = new THREE.Mesh(new THREE.BoxGeometry(w, hl, 0.045), lvl === 2 && (alongX ? (a > 17) : false) && mid > 9.8 && a > 24 ? m.walnut : m.doorLeaf);
+          const q = new THREE.Mesh(new THREE.BoxGeometry(w, hl, 0.045), lvl === 2 && (alongX ? (a > 17) : false) && mid > 9.8 && a > 22 ? m.walnut : m.doorLeaf);
           q.position.set(s * w / 2, hl / 2, 0); q.castShadow = true; leaf.add(q);
           const hd = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.12), m.alu); hd.position.set(s * (w - 0.1), 1.05, 0); leaf.add(hd);
         }
@@ -155,11 +155,11 @@ export function buildBuilding(scene) {
           const cxD = alongX ? (a + b) / 2 : mid + side * 0.6, cyD = alongX ? mid - side * 0.6 : (a + b) / 2;
           const rm = roomAt(cxD, cyD, lvl); if (!rm || rm.hall) continue;
           const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.17), new THREE.MeshStandardMaterial({ map: labelTex([rm.id, rm.title.slice(0, 34)], { bg: rm.wc ? '#1f5fa8' : '#1d2b3a', w: 512, h: 190 }), roughness: 0.4 }));
-          pl.position.set(w / 2, 1.58, side * 0.026); if (side < 0) pl.rotation.y = Math.PI; leaf.add(pl);
+          pl.position.set(w / 2, Math.min(1.58, hl - 0.25), side * 0.026); if (side < 0) pl.rotation.y = Math.PI; leaf.add(pl);
         }
         pivot.add(leaf);
         const baseRot = alongX ? 0 : Math.PI / 2;
-        if (alongX) pivot.position.set(hinge, base, -mid); else pivot.position.set(mid, base, -hinge);
+        if (alongX) pivot.position.set(hinge, base + zb, -mid); else pivot.position.set(mid, base + zb, -hinge);
         pivot.rotation.y = baseRot; pivot.userData.noMerge = true; root.add(pivot);
         doors.push({ pivot, closedPosition: pivot.position.clone(), sliding: tip === 'slide', travel: w, baseRot, along: alongX ? 'x' : 'y', lvl, mirror,
           cx: alongX ? (a + b) / 2 : mid, cy: alongX ? mid : (a + b) / 2, mid, ang: 0, side: 1 });
@@ -238,10 +238,21 @@ export function buildBuilding(scene) {
     const y0 = 10.0, y1 = BD - 0.30;
     box(24.52, y0, 25.70, y1, base, base + 0.01, m.carpet, false);
     const steps = [[22.52, 24.52, 0], [21.52, 22.52, 0.15], [20.52, 21.52, 0.30], [19.52, 20.52, 0.45], [17.225, 19.52, 0.60]];
+    const [px0, py0, px1, py1] = HALL.passage;
+    box(px0, py0, px1, py1, base, base + 0.01, m.carpet, false);                                    // culoar lateral ±0 (sas → scenă)
     for (const [a, b, h] of steps) {
-      box(a, y0, b, y1, base, base + Math.max(0.01, h), m.carpet, false);
-      if (h > 0) box(b - 0.03, y0, b, y1, base + h - 0.012, base + h, m.ledWarm, false);   // benzi luminoase pe muchii
+      const ys = h > 0 ? py1 : y0;
+      box(a, ys, b, y1, base, base + Math.max(0.01, h), m.carpet, false);
+      if (h > 0) box(b - 0.03, ys, b, y1, base + h - 0.012, base + h, m.ledWarm, false);   // benzi luminoase pe muchii
+      if (h > 0) {                                                                                  // balustradă din sticlă cu mână curentă de nuc spre culoar
+        box(a, py1 - 0.02, b, py1, base + h, base + h + 0.9, m.glass, false);
+        box(a, py1 - 0.04, b, py1 + 0.02, base + h + 0.9, base + h + 0.95, m.walnut, false);
+        box(a, py1 - 0.03, a + 0.04, py1 + 0.01, base, base + h + 0.9, m.steel, false);
+        box(a, py1, b, py1 + 0.01, base + 0.01, base + h, m.walnut, false);
+      }
     }
+    colliders[2].push({ x0: px0, y0: py1 - 0.04, x1: 22.52, y1: py1 });
+    for (let x = px0 + 0.4; x < px1 - 0.2; x += 1.2) box(x, py0 + 0.02, x + 0.12, py0 + 0.06, base + 0.25, base + 0.29, m.ledWarm, false);   // balizaj de ghidare
     box(25.70, y0, 28.10, y1, base, base + HALL.stageH, m.walnut);
     for (let k = 0; k < 3; k++) box(24.80 + k * 0.30, 10.05, 25.70, 10.95, base, base + (k + 1) * 0.15, m.walnut);
   }

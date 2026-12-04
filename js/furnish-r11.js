@@ -191,7 +191,7 @@ export function buildEquipment(scene) {
   for (const y of [10.65, 16.65]) deco(R.stageCurtain(3.55, 1.25), 25.95, y, -90, L2, 0.45);
   { const v = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(7.3, 0.45, 0.12), new THREE.MeshStandardMaterial({ color: 0x5b2346, roughness: 0.95 })); m.position.y = 0.22; v.add(m); deco(v, 25.95, 13.65, 90, L2, 3.55); }
   put(R.wallDisplay(2.17, 'cad', 77, 1.55), 23.50, 17.26, 0, L2, 'Display 4K 98″ (lateral)', 'Sală multimedia – sistem AV', [], { collide: false, h: 0.3 });
-  put(R.wallDisplay(2.17, 'cad', 78, 1.55), 23.50, 10.04, 180, L2, 'Display 4K 98″ (lateral)', 'Sală multimedia – sistem AV', [], { collide: false, h: 0.3 });
+  put(R.wallDisplay(2.17, 'cad', 78, 1.55), 20.40, 10.04, 180, L2, 'Display 4K 98″ (lateral)', 'Sală multimedia – sistem AV', [], { collide: false, h: 1.25 });
   put(R.platformLift(), 25.25, 16.80, 0, L2, 'Platformă elevatoare PMR spre scenă', 'Accesibilitate (NP 051)');
   deco(R.chandelier(), 21.02, 13.65, 0, L2, 4.05);
   for (const y of [12.50, 14.80]) deco(R.ceilingMic(), 22.0, y, 0, L2, 4.0);

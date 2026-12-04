@@ -6,7 +6,7 @@ Tur 3D al corpului P+2E de 28,40 × 17,60 m (axe 1–6 / A–D) propus pentru FI
 
 - **Compartimentarea și golurile** fiecărui nivel (pereți exteriori, compartimentări, pereți EI60, pereți acustici, cabine WC, uși batante / duble / glisante, porți secționale, ferestre), cu cotele din planșe; date în `js/plan-r11.js`.
 - **Mobilierul și dotările la pozițiile din planuri** (dreptunghiurile din planșe, orientarea utilizatorului), în `js/furnish-r11.js`; modelele în `js/equipment-r11.js` și `js/equipment.js`.
-- **Scările exterioare S1 (vest) și S2 (est)** cu rampe în foarfecă ±0,00 → +2,40 → +4,80 → +6,60 → +8,40, liftul PMR cu 3 stații (tasta E), sala E2.10 cu gradene +0,15…+0,60, scenă +0,45 și regie pe pardoseală tehnică +0,60.
+- **Scările exterioare S1 (vest) și S2 (est)** cu rampe în foarfecă ±0,00 → +2,40 → +4,80 → +6,60 → +8,40, liftul PMR cu 3 stații (tasta E), sala E2.10 cu gradene +0,15…+0,60, scenă +0,45 și regie pe pardoseală tehnică +0,60. Sala are trei accese: ușa principală dublă din coridor la cota ±0 a rândurilor 1–2, lângă locul PMR (fără trepte); ușa dublă din sas / garderobă de pe podestul +0,60 spre culoarul din spatele rândului 6; ușa din sas la ±0 spre culoarul lateral sud, cu balustradă spre gradene, până la treptele scenei (accesul vorbitorilor pe scenă).
 - **Amplasamentul**: strada de acces la vest, alei pavate sud / est, platforma de manevră din fața porților P.14 / P.15, parcarea lotului 18 (16 locuri, 1 PMR) și ecranul verde.
 
 ## Încăperi și dotări
