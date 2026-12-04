@@ -58,5 +58,15 @@ for(const S of P.STAIRS){
  const ok=walk([[off(out),9.5],[off(out),14.9],[off(inn),14.9],[off(inn),9.5],[off(out),9.5],[off(out),14.9],[off(inn),14.9],[off(inn),9.0]]);
  if(ok)assert(Math.abs(h-P.H2)<.05,`${S.id} ajunge la +8,40 (h=${h})`);
 }
+// sala E2.10: trasee continue (fără teleportare) pentru participanți și pentru accesul pe scenă
+const route=(name,pts,h0,hEnd)=>{let h=h0;for(let k=1;k<pts.length;k++){const[a,b]=[pts[k-1],pts[k]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.03);
+ for(let i=0;i<=n;i++){const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n;if(blocked(x,y,2,.25)){faults.push(`${name}: blocat la (${x.toFixed(2)},${y.toFixed(2)})`);return;}
+  const c=P.surfacesAt(x,y).filter(z=>z<=h+.45&&z>=h-.6);if(!c.length){faults.push(`${name}: fără suprafață la (${x.toFixed(2)},${y.toFixed(2)})`);return;}h=Math.max(...c);}}
+ if(Math.abs(h-hEnd)>.02)faults.push(`${name}: ajunge la ${h.toFixed(2)} în loc de ${hEnd}`);};
+route('participanți · ușa principală (accesibilă, fără trepte)',[[23.75,9.0],[23.75,11.2],[24.1,11.6]],P.H2,P.H2);
+route('garderobă → scenă (culoar lateral ±0 și treptele scenei)',[[15.0,9.0],[15.0,10.5],[24.5,10.5],[25.85,10.5],[25.85,12.2]],P.H2,P.H2+.45);
+route('garderobă → regie AV (fără trepte)',[[15.0,9.0],[15.0,10.4],[15.4,10.8],[15.4,12.8],[16.25,12.8],[16.25,13.9],[15.7,14.2],[15.7,14.4]],P.H2,P.H2);
+// sasul nu mai are trepte: pardoseala e la ±0 peste tot
+for(let x=14.5;x<17.0;x+=.1)for(let y=10.1;y<13.45;y+=.1)assert.equal(Math.max(...P.surfacesAt(x,y)),P.H2,'sas fără trepte');
 if(faults.length){console.error(faults.join('\n'));process.exit(1);}
 console.log(`Geometrie R11: ${P.ROOMS.length} încăperi, ${equipment.items.length} obiecte de mobilier/dotare, ${building.doors.length} uși – toate verificările au trecut.`);

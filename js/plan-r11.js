@@ -55,7 +55,7 @@ room('E2.07', 'Lab. Aerodinamică, Propulsie și Integrare UAV', 2, [17.115, 0.3
 room('E2.08', 'Coridor', 2, [0.30, 7.75, 28.10, 9.85], 'stone', { hall: true, area: 58.38 });
 room('E2.09', 'Lab. Sisteme Autonome și Mobilitate Multimodală – arenă de zbor', 2, [0.30, 10.00, 14.075, 17.30], 'vinyl', { area: 100.56, seats: 25, h: 3.9 });
 room('E2.10', 'Sală multimedia – conferințe și evenimente hibride', 2, [17.225, 10.00, 28.10, 17.30], 'carpet', { area: 79.39, seats: 50, h: 4.05, ceil: 'coffer', hallFloor: true });
-room('E2.11', 'Regie AV și streaming', 2, [14.325, 13.65, 17.075, 17.30], 'raised', { area: 10.04, h: 3.3, raised: 0.6 });
+room('E2.11', 'Regie AV și streaming', 2, [14.325, 13.65, 17.075, 17.30], 'raised', { area: 10.04, h: 3.3, raised: 0.02 });
 room('E2.12', 'Sas acustic / foaier sală', 2, [14.325, 10.00, 17.075, 13.50], 'carpet', { area: 9.63, hallFloor: true });
 export const ROOM_AREA = {};
 for (const r of ROOMS) { ROOM_AREA[r.id] = r.area; r.name += ` · ${String(r.area.toFixed(2)).replace('.', ',')} m²` + (r.seats ? ` · ${r.seats} loc.` : ''); }
@@ -68,6 +68,8 @@ const wall = (x0, y0, x1, y1, lvl, ext = null, ops = [], kind = 'partition') => 
 const door = (a, b, h = 2.1) => [a, b, 0, h, 'door'];
 const dbl = (a, b, h = 2.1) => [a, b, 0, h, 'door2'];
 const slide = (a, b, h = 2.1) => [a, b, 0, h, 'slide'];
+// uși pe pardoseală supraînălțată (sas / regie la +0,60): golul începe la z0 deasupra plăcii
+const rdoor = (a, b, z0, h = 2.1) => [a, b, z0, z0 + h, 'door'], rdbl = (a, b, z0, h = 2.1) => [a, b, z0, z0 + h, 'door2'];
 const gate = (a, b, h = 4.2) => [a, b, 0, h, 'gate'];
 const win = (a, b, z0, z1) => [a, b, z0, z1, 'win'];
 const glass = (a, b, z0, z1) => [a, b, z0, z1, 'glass'];
@@ -128,7 +130,7 @@ function shell(lvl, s, n, w, e) {
   const L = 2, w = (a, b) => win(a, b, 0.9, 3.3), bays = [0, 1, 2, 3, 4].map(k => w(0.84 + 5.68 * k, 4.84 + 5.68 * k));
   shell(L, bays, bays.map(o => [...o]), [dbl(8.1, 9.5)], [dbl(8.1, 9.5)]);
   wall(0.30, 7.60, BW - E, 7.75, L, null, [slide(0.7, 1.8), door(4.5, 5.4), door(6.4, 7.4), door(10.6, 11.6), door(22.9, 23.9), door(26.9, 27.9)]);
-  wall(E, 9.85, BW - E, 10.0, L, null, [door(10.6, 11.6), door(12.9, 13.9), door(14.5, 15.5), dbl(24.3, 25.7)]);
+  wall(E, 9.85, BW - E, 10.0, L, null, [door(10.6, 11.6), door(12.9, 13.9), door(14.5, 15.5), dbl(22.85, 24.25)]);   // ușa principală a sălii: la cota ±0 a rândurilor 1–2, lângă locul PMR (accesibilă)
   wall(5.605, 0.30, 5.755, 7.60, L); wall(16.965, 0.30, 17.115, 7.60, L);
   wall(2.20, 5.10, 2.40, 7.60, L, null, [], 'lift'); wall(0.30, 5.10, 2.40, 5.30, L, null, [], 'lift');
   wall(2.40, 5.15, 4.225, 5.30, L);
@@ -136,7 +138,8 @@ function shell(lvl, s, n, w, e) {
   wall(0.30, 2.825, 4.225, 2.975, L);
   for (const x of [1.5, 2.7]) { wall(x, 0.30, x + 0.05, 1.9, L, null, [], 'cubicle'); wall(x, 3.30, x + 0.05, 5.15, L, null, [], 'cubicle'); }
   wall(14.075, 10.0, 14.325, BD - E, L, null, [], 'acoustic');                     // perete acustic dublu arenă | regie/sas
-  wall(17.075, 10.0, 17.225, BD - E, L, null, [door(12.3, 13.4), glass(14.2, 16.9, 0.9, 2.3)], 'acoustic');
+  // sas | sală: o singură ușă, la ±0, spre culoarul lateral sud care duce la treptele scenei (fără trepte în sas)
+  wall(17.075, 10.0, 17.225, BD - E, L, null, [door(10.05, 10.90), glass(14.2, 16.9, 0.9, 2.4)], 'acoustic');
   wall(14.325, 13.50, 17.075, 13.65, L, null, [door(15.8, 16.7)]);
 }
 export const WALLS = PW.filter(w => w[2] > w[0] && w[3] > w[1]).map(([x0, y0, x1, y1, lvl, ext, ops, kind]) => {
@@ -170,11 +173,13 @@ export const HALL = {
   stage: [25.70, 10.0, 28.10, 17.30], stageH: 0.45,
   tiers: [[24.52, 0], [22.52, 0], [21.52, 0.15], [20.52, 0.30], [19.52, 0.45], [17.225, 0.60]],   // [x de la care începe treapta spre vest, cotă]
   rows: [24.32, 23.32, 22.32, 21.32, 20.32, 19.32],
-  sasSteps: [15.60, 17.05, 10.60, 11.80], sasLanding: [15.60, 11.80, 17.075, 13.50],
+  sasSteps: [15.60, 17.05, 10.95, 12.15], sasLanding: [15.60, 12.15, 17.075, 13.50],
+  passage: [17.225, 10.0, 24.80, 10.92],   // culoar lateral ±0 de la ușa din sas până la treptele scenei
 };
 export function hallFloor(x, y) {
   if (x >= 25.70) return HALL.stageH;
   if (x >= 24.80 && x < 25.70 && y >= 10.05 && y <= 10.95) return Math.min(0.45, Math.floor((x - 24.80) / 0.30 + 1) * 0.15);  // treptele scenei
+  if (y < HALL.passage[3] && x < HALL.passage[2]) return 0;                                       // culoarul lateral spre scenă
   if (x >= 24.52) return 0;
   if (x >= 22.52) return 0;
   if (x >= 21.52) return 0.15;
@@ -184,7 +189,7 @@ export function hallFloor(x, y) {
 }
 export function sasFloor(x, y) {
   const [sx0, sx1, sy0, sy1] = HALL.sasSteps;
-  if (x >= sx0 && x <= sx1 && y >= sy1) return 0.60;
+  if (x >= sx0 && y >= sy1) return 0.60;
   if (x >= sx0 && x <= sx1 && y >= sy0) return Math.min(0.60, Math.floor((y - sy0) / 0.30 + 1) * 0.15);
   return 0;
 }
@@ -194,8 +199,6 @@ export function surfacesAt(x, y) {
   if (x >= 0 && x <= BW && y >= 0 && y <= BD) {
     const s = [0, H1];
     if (x >= 17.225 && y >= 10.0 && y <= BD - E) s.push(H2 + hallFloor(x, y));
-    else if (x >= 14.325 && x <= 17.075 && y >= 13.65 && y <= BD - E) s.push(H2 + 0.6);
-    else if (x >= 14.325 && x <= 17.075 && y >= 10.0 && y < 13.65) s.push(H2 + sasFloor(x, y));
     else s.push(H2);
     return s;
   }
