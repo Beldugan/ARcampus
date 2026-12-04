@@ -7,9 +7,9 @@ import { RenderPass } from '../lib/three/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from '../lib/three/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from '../lib/three/jsm/postprocessing/OutputPass.js';
 import { T } from './textures.js';
-import { toWorld } from './plan-r06.js';
-import { buildBuilding, surfacesAt, ROOMS, LEVEL_H, LIFT, STAIR, H1, BW, BD } from './building.js';
-import { buildEquipment, CAR_MODEL } from './equipment.js';
+import { buildBuilding, surfacesAt, ROOMS, LEVEL_H, LIFT, STAIRS, BW, BD, levelOf, LEVEL_NAME, REVISION } from './building.js';
+import { CAR_MODEL } from './equipment.js';
+import { buildEquipment } from './furnish-r11.js';
 import { buildSite, LOT18_CARS } from './site.js';
 import { mergeStatic } from './perf.js';
 
@@ -81,7 +81,7 @@ scene.add(sun, sun.target);
 const ROOM_LIGHTS = [];
 for (const rm of ROOMS) {
   const [x0, y0, x1, y1] = rm.r; const a = (x1 - x0) * (y1 - y0);
-  const n = a > 110 ? 3 : a > 70 ? 2 : 1;
+  const n = a > 95 ? 3 : a > 60 ? 2 : 1;
   for (let i = 0; i < n; i++) {
     const yy = n === 1 ? (y0 + y1) / 2 : y0 + (y1 - y0) * (i + 0.5) / n;
     ROOM_LIGHTS.push({ x: (x0 + x1) / 2, y: yy, h: LEVEL_H[rm.lvl] + rm.h - 0.8, lvl: rm.lvl, I: (rm.ceil === 'deck' ? 5.5 : 3.2) * Math.sqrt(a / n) });
@@ -90,7 +90,7 @@ for (const rm of ROOMS) {
 const PL = [];
 for (let i = 0; i < 6; i++) { const L = new THREE.PointLight(0xfffbf3, 0, 0, 2); scene.add(L); PL.push(L); }
 function placeLights() {
-  const lvl = (typeof player !== 'undefined' && player.h > 2.6) ? 1 : 0;
+  const lvl = typeof player !== 'undefined' ? levelOf(player.h) : 0;
   const px = typeof player !== 'undefined' ? player.x : 10, py = typeof player !== 'undefined' ? player.y : 0;
   const sorted = ROOM_LIGHTS.map(l => ({ l, d: Math.hypot(l.x - px, l.y - py) + (l.lvl === lvl ? 0 : 30) })).sort((a, b) => a.d - b.d);
   PL.forEach((L, i) => { const l = sorted[i].l; L.position.set(l.x, l.h, -l.y); L.intensity = l.I; });
@@ -100,14 +100,14 @@ function placeLights() {
 buildSite(scene);
 const { colliders, doors } = buildBuilding(scene);
 // autoturisme parcate în parcarea din spate și pe lotul 18 (obstacole)
-for (const [x, y] of LOT18_CARS) colliders[0].push({ x0: x - 2.4, y0: y - 1.0, x1: x + 2.4, y1: y + 1.0 });
+for (const [x, y, alongY] of LOT18_CARS) colliders[0].push(alongY ? { x0: x - 1.0, y0: y - 2.3, x1: x + 1.0, y1: y + 2.3 } : { x0: x - 2.3, y0: y - 1.0, x1: x + 2.3, y1: y + 1.0 });
 const { items } = buildEquipment(scene);
-const eqBoxes = [[], []];
+const eqBoxes = [[], [], []];
 const tmpBox = new THREE.Box3();
 for (const it of items) {
   if (!it.collide) continue;
   tmpBox.setFromObject(it.obj);
-  if (tmpBox.max.y - LEVEL_H[it.lvl] < 0.25) continue;        // obiecte joase (plăci în pardoseală) – se calcă pe ele
+  if (tmpBox.max.y - LEVEL_H[it.lvl] < 0.25 || tmpBox.min.y - LEVEL_H[it.lvl] > 1.5) continue;        // obiecte joase (plăci în pardoseală) – se calcă pe ele
   eqBoxes[it.lvl].push({ x0: tmpBox.min.x, x1: tmpBox.max.x, y0: -tmpBox.max.z, y1: -tmpBox.min.z });
 }
 // după încărcarea modelului de autoturism: casetele echipamentelor (pentru fișe), apoi comasarea geometriei statice
@@ -122,14 +122,14 @@ let dirty = true;
 // ------------------------------------------------------------ control
 const controls = new PointerLockControls(camera, document.body);
 const player = { x: 10, y: -7.5, h: 0, yaw: 0, pitch: 0 };
-const START = { x: -22, y: -11, h: 0, yawDeg: -43, pitch: 0.06 };
+const START = { x: -10.5, y: -1.5, h: 0, yawDeg: -60, pitch: 0.08 };   // trotuarul străzii de pe latura de vest, privind spre intrare
 const keys = {};
 let lockMode = false, dragLook = false, lastX = 0, lastY = 0;
 
 function freeSpot(x, y, h) {
   // dacă punctul cade într-un echipament sau perete, caută cel mai apropiat loc liber (spirală)
   if (x < 0 || x > BW || y < 0 || y > BD) return [x, y];
-  const lvl = h > 2 ? 1 : 0;
+  const lvl = levelOf(h);
   if (!blocked(x, y, lvl)) return [x, y];
   for (let r = 0.2; r < 4; r += 0.2) for (let a = 0; a < 360; a += 20) {
     const nx = x + r * Math.cos(a * Math.PI / 180), ny = y + r * Math.sin(a * Math.PI / 180);
@@ -165,15 +165,19 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys[e.code] = false);
 
 // ------------------------------------------------------------ puncte de teleportare
-const tp=(name,u,v,h=0,yaw=0)=>{const[x,y]=toWorld(u,v);return{name,x,y,h,yaw};};
+const LV=[0,LEVEL_H[1],LEVEL_H[2]];
+const tp=(name,x,y,l=0,yaw=0)=>({name,x,y,h:LV[l],yaw});
 const TP=[
- tp('Exterior · stradă',-8,6.2),tp('P01 · ITP didactic',20.3,7.5,0,90),tp('P02 · Service',27,5.3,0,90),
- tp('P03 · Motoare',7.6,8,0,0),tp('Nucleu parter / WC',4.9,5.7,0,-90),
- tp('E01 · Diagnosticare + Mecatronică · 59 m²',8,10.3,H1),tp('E02 · CCA + Dinamică · 93 m²',21.7,2.9,H1),tp('Zona Dinamică',31,2.9,H1),
- tp('E04 · Caroserii · 64 m²',8.1,3.8,H1),tp('E05 · HeV · 47 m²',20.7,10.2,H1),tp('E12 · CAD + imprimare 3D · 50 m²',30.5,8,H1),
- tp('Nucleu etaj / WC',5.3,6.25,H1,90),tp('WC adaptat parter',4.5,3.55,0,90),tp('WC adaptat etaj',4.5,3.55,H1,90),
- tp('S1 · Scara interioară',1,6.1,0,-90),tp('S2 · Scara exterioară',44.1,6.5,0,180),
- tp('E12 · Incintă imprimare 3D',37.4,8.6,H1),{name:'Curte ITP / service',x:-9,y:14,h:0,yaw:-90},{name:'Parcare lot 18',x:-24,y:4,h:0,yaw:0}
+ tp('Exterior · stradă · intrarea principală',-5.5,2.6,0,-90),tp('P.01 · Hol intrare + recepție',2.2,3.0,0,-90),
+ tp('P.03 · Laborator motoare PCMAI + CCMAI',6.0,9.4,0,0),tp('P.14 · Hală service – 2 posturi',16.4,9.0,0,0),
+ tp('P.15 · Linie ITP clasa a II-a',23.4,9.8,0,-90),tp('E.06 · Lab. Mecatronică, SAA, Diagnosticare',11.0,7.0,1,180),
+ tp('E.07 · Lab. HEV',22.0,6.9,1,180),tp('E.11 · Lab. CCA – Caroserii și Dinamică',22.0,14.0,1,-90),tp('E2.10 · Sală multimedia 50 locuri',18.4,13.6,2,-90),
+ tp('E.09 · Sală seminar 50 locuri',1.0,15.2,1,-90),tp('E.10 · Lab. CAD + imprimare 3D',15.8,16.4,1,90),
+ tp('E2.06 · Lab. Transporturi Inteligente',15.2,3.3,2,90),tp('E2.07 · Lab. Aerodinamică, Propulsie, Integrare UAV',22.0,4.7,2,180),
+ tp('E2.09 · Arenă de zbor – Sisteme Autonome',12.6,14.8,2,90),tp('E2.11 · Regie AV',15.3,16.6,2,-90),
+ tp('E.08 · Coridor etaj 1',14.0,8.8,1,-90),tp('E2.08 · Coridor etaj 2',14.0,8.8,2,-90),
+ tp('P.05 · Sală protocol',8.15,4.6,0,180),tp('S1 · Scara exterioară vest',-1.4,8.6,0,0),tp('S2 · Scara exterioară est',29.8,8.6,0,0),
+ tp('Platformă de manevră + parcare lot 18',20.0,21.5,0,180)
 ];
 const tpList = document.getElementById('tplist');
 TP.forEach((t, i) => { const b = document.createElement('button'); b.textContent = (i < 9 ? (i + 1) + '. ' : '') + t.name; b.onclick = () => teleport(t); tpList.appendChild(b); });
@@ -181,9 +185,9 @@ function teleport(t) { if(planView!==null)setPlanView(null);setPose({ x: t.x, y:
 
 function useLift(){
  if(planView!==null)setPlanView(null);
- const[x,y]=LIFT.approach;
- if(Math.hypot(player.x-x,player.y-y)>2.0){flash('Liftul se accesează din galeria nucleului, lângă WC-ul adaptat.');return;}
- const up=player.h<2;setPose({x,y,h:up?H1:0,yawDeg:90,pitch:0});flash(up?'Etaj +4,80':'Parter ±0,00');
+ const l=levelOf(player.h),[x,y]=LIFT.approach[l];
+ if(Math.hypot(player.x-x,player.y-y)>2.2){flash('Liftul PMR (P.02 / E.01 / E2.01) se accesează din holul de intrare sau din coridorul etajului.');return;}
+ const n=(l+1)%3,[nx,ny]=LIFT.approach[n];setPose({x:nx,y:ny,h:LEVEL_H[n],yawDeg:n?0:180,pitch:0});flash('Lift · '+LEVEL_NAME[n]);
 }
 
 // ------------------------------------------------------------ deplasare + coliziuni
@@ -208,7 +212,7 @@ function update(dt) {
     const yaw = camera.rotation.y;
     const dxp = (-Math.sin(yaw) * fwd + Math.cos(yaw) * side) * speed;   // plan x
     const dyp = (Math.cos(yaw) * fwd + Math.sin(yaw) * side) * speed;    // plan y (= -z)
-    const lvl = player.h > 2.6 ? 1 : 0;
+    const lvl = levelOf(player.h);
     const tryMove = (nx, ny) => {
       // pereții (cu golurile de uși/porți) și echipamentele blochează atât din interior, cât și din exterior
       if (blocked(nx, ny, lvl)) return false;
@@ -218,7 +222,7 @@ function update(dt) {
       if (best === null) return false;
       const insideNext = nx > 0 && nx < BW && ny > 0 && ny < BD;
       if (!insideNext) {
-        if (best > 0.3 && !(nx > STAIR.x0 && nx < STAIR.x1 && ny > STAIR.y0 - 0.05 && ny < STAIR.y1)) return false;   // pe scară / podeste
+        if (best > 0.3 && !STAIRS.some(S => nx > S.x0 - 0.05 && nx < S.x1 + 0.05)) return false;   // în afara clădirii doar pe scări / podeste
         if (best <= 0.3 && blockedOutside(nx, ny)) return false;
       }
       player.x = nx; player.y = ny; player.h = best; return true;
@@ -232,12 +236,12 @@ function blockedOutside(x,y){return false;} // stair surfaces and guard boundari
 function updateDoors(dt) {
   let moving = false;
   for (const d of doors) {
-    const lvlD = d.lvl, lvlP = player.h > 2.6 ? 1 : 0;
+    const lvlD = d.lvl, lvlP = levelOf(player.h);
     const near = lvlD === lvlP && Math.hypot(player.x - d.cx, player.y - d.cy) < 1.7;
     if (near && d.ang < 0.02) d.side = (d.along === 'x' ? player.y : player.x) < d.mid ? 1 : -1;   // se deschide dinspre tine
     const target = near ? 1 : 0;
     const step = Math.sign(target - d.ang) * Math.min(Math.abs(target - d.ang), dt * 1.6); if (step) moving = true; d.ang += step;
-    const delta = d.ang * Math.PI / 2 * (d.along === 'x' ? d.side : -d.side);
+    const delta = d.ang * Math.PI / 2 * (d.along === 'x' ? d.side : -d.side) * (d.mirror ? -1 : 1);
     if(d.sliding){d.pivot.position.copy(d.closedPosition);if(d.along==='x')d.pivot.position.x-=d.ang*d.travel;else d.pivot.position.z+=d.ang*d.travel;}else d.pivot.rotation.y = d.baseRot + delta;
   }
   return moving;
@@ -250,7 +254,7 @@ let lastInfo = null;
 const _hit = new THREE.Vector3();
 function pick() {
   ray.setFromCamera(new THREE.Vector2(0, 0), camera);
-  const r = ray.ray, lvl = player.h > 2.6 ? 1 : 0;
+  const r = ray.ray, lvl = levelOf(player.h);
   // peretele cel mai apropiat pe direcția privirii (coliziunile 2D ale nivelului) – fișele din spatele lui nu se afișează
   let wallT = ray.far; const ox = r.origin.x, oy = -r.origin.z, dx = r.direction.x, dy = -r.direction.z;
   for (const b of colliders[lvl]) {
@@ -289,7 +293,7 @@ function setPlanView(level){
  }else{
   if(planView===null)savedTourPose={x:player.x,y:player.y,h:player.h,yaw:camera.rotation.y,pitch:camera.rotation.x};
   planView=level;renderer.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,-1,0),LEVEL_H[level]+1.15)];renderer.shadowMap.enabled=false;
-  player.h=LEVEL_H[level];camera.position.set(BW/2,LEVEL_H[level]+42,-BD/2);camera.lookAt(BW/2,LEVEL_H[level],-BD/2);
+  player.h=LEVEL_H[level];camera.position.set(BW/2,LEVEL_H[level]+34,-BD/2);camera.lookAt(BW/2,LEVEL_H[level],-BD/2);
  }
  for(const button of document.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===(level===null?'tour':String(level))));
  renderer.shadowMap.needsUpdate=true;dirty=true;
@@ -297,19 +301,21 @@ function setPlanView(level){
 for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>setPlanView(button.dataset.view==='tour'?null:Number(button.dataset.view)));
 
 function currentRoom() {
-  if(planView!==null)return 'PLAN '+(planView?'ETAJ +4,80':'PARTER ±0,00')+' · R09 · vedere secționată la +1,15 m';
-  const lvl = player.h > 2.6 ? 1 : 0;
+  if(planView!==null)return 'PLAN '+LEVEL_NAME[planView]+' · '+REVISION+' · rev. C · vedere secționată la +1,15 m';
+  const lvl = levelOf(player.h);
   for (const r of ROOMS) if (r.lvl === lvl && player.x >= r.r[0] && player.x <= r.r[2] && player.y >= r.r[1] && player.y <= r.r[3]) return r.name;
-  if (player.x > 4.8 && player.x < 13.6 && player.y > 39.9 && player.y < 44) return 'Scara exterioară S2 (R06)';
-  if (player.x < -16.5 && player.x > -33 && player.y > -2 && player.y < 42) return 'Lotul 18 · parcare (vest)';
-  if (player.x < 0 && player.x >= -16.5 && player.y > 0) return 'Curte de manevră · acces ITP și service student';
-  if (player.y > BD) return 'Spatele clădirii · alee pietonală · scara S2';
-  if (player.y < -16) return 'Strada · vis-a-vis clădirea UMC și lacul';
-  if (player.y < 0) return 'Platforma frontală · intrarea principală';
+  for (const S of STAIRS) if (player.x > S.x0 - 0.1 && player.x < S.x1 + 0.1 && player.y > 7.3 && player.y < 15.7) return `Scara exterioară ${S.id} (${S.id === 'S1' ? 'vest' : 'est'}) · ${player.h.toFixed(2).replace('.', ',')} m`;
+  if (player.x < -16.9) return 'Trotuar vest';
+  if (player.x < -6.9) return 'Strada de acces (vest)';
+  if (player.x < -3.55) return 'Trotuar · acces pietonal spre intrarea principală';
+  if (player.y > 17.6 && player.y < 25.72 && player.x > 11.6 && player.x < 28.2) return 'Platformă de manevră · acces porți service / ITP';
+  if (player.y > 17.6) return 'Lotul 18 · parcare (16 locuri, din care 1 PMR)';
+  if (player.y < 0) return 'Alee pavată sud';
+  if (player.x > BW) return 'Alee pavată est';
   return 'Lotul 21 · exterior';
 }
 function currentKey() {
-  const lvl = player.h > 2.6 ? 1 : 0;
+  const lvl = levelOf(player.h);
   for (const r of ROOMS) if (r.lvl === lvl && player.x >= r.r[0] && player.x <= r.r[2] && player.y >= r.r[1] && player.y <= r.r[3]) return r.id;
   return player.y > BD ? 'SPATE' : 'EXT';
 }
@@ -317,10 +323,10 @@ function currentKey() {
 const CONCEPT = {
   EXT: [['ext-fata', 'Fațada principală – concept'], ['ext-spate', 'Fațada posterioară și parcarea – concept']],
   SPATE: [['ext-spate', 'Fațada posterioară și parcarea – concept'], ['ext-fata', 'Fațada principală – concept']],
-  P01: [['itp-1', 'Linie ITP · vedere de ansamblu'], ['itp-2', 'Linie ITP · echipamente de verificare'], ['itp-3', 'Linie ITP · intrare']],
-  P02: [['srv-1', 'Service didactic · două posturi'], ['srv-2', 'Service didactic · bancuri și scule'], ['srv-3', 'Service didactic · elevator']],
-  P03: [['p03', 'PCMAI + CCMAI']], E12: [['sala', 'Sală cu posturi PC']], E01: [['e01', 'Diagnosticare + Mecatronică'], ['sala', 'Sală cu posturi PC']], E02: [['e02', 'CCA'],['e03','Dinamică']], E03: [['e03', 'Dinamică']],
-  E04: [['e04', 'Caroserii']], E05: [['e05', 'HeV – Hibrid / Electric'], ['e05-2', 'HeV – lucru la bateria de tracțiune']],
+  'P.15': [['itp-1', 'Linie ITP · vedere de ansamblu'], ['itp-2', 'Linie ITP · echipamente de verificare'], ['itp-3', 'Linie ITP · intrare']],
+  'P.14': [['srv-1', 'Service didactic · două posturi'], ['srv-2', 'Service didactic · bancuri și scule'], ['srv-3', 'Service didactic · elevator']],
+  'P.03': [['p03', 'PCMAI + CCMAI']], 'E.06': [['e01', 'Diagnosticare + Mecatronică']], 'E.07': [['e05', 'HEV – hibrid / electric'], ['e05-2', 'HEV – lucru la bateria de tracțiune']],
+  'E.11': [['e02', 'CCA'], ['e03', 'Dinamică'], ['e04', 'Caroserii']], 'E.10': [['sala', 'Sală cu posturi PC']],
 };
 const cEl = document.getElementById('concept'), cImg = cEl.querySelector('img'), cCap = cEl.querySelector('.cap');
 let cKey = '', cIdx = 0;
@@ -338,22 +344,21 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyN') { cIdx++; cKey && showConcept(cKey); }
 });
 const mm = document.getElementById('minimap'); const mctx = mm.getContext('2d');
-const COL = { E14: '#d9e5f5', P01: '#cfe8eb', P02: '#f6e0cb', P03: '#d9e5f5', E01: '#d9e5f5', E02: '#d9e5f5', E03: '#d9e5f5', E04: '#d9e5f5', E05: '#d9e5f5', E12: '#d9e5f5', E13: '#d9e5f5', P04: '#ececec', P09: '#ececec', E06: '#ececec', E11: '#ececec' };
+const COL = r => r.lift ? '#9fc0d6' : r.wc ? '#ececec' : r.hall ? '#f3efe4' : r.id === 'E2.10' ? '#d7b8cf' : ['P.14', 'P.15'].includes(r.id) ? '#f6e0cb' : '#d9e5f5';
 function drawMap() {
-  const W = mm.width, s = W / 47, ox = (W - 14 * s) / 2, oy = W - 1.5 * s;
+  const W = mm.width, s = W / 36, ox = (W - BW * s) / 2, oy = W / 2 + BD * s / 2;
   const X = x => ox + x * s, Y = y => oy - y * s;
   mctx.clearRect(0, 0, W, W); mctx.fillStyle = 'rgba(20,30,40,0.82)'; mctx.fillRect(0, 0, W, W);
-  const lvl = player.h > 2.6 ? 1 : 0;
+  const lvl = planView ?? levelOf(player.h);
   for (const r of ROOMS.filter(r => r.lvl === lvl)) {
-    mctx.fillStyle = COL[r.id] || '#e2e2e2'; mctx.fillRect(X(r.r[0]), Y(r.r[3]), (r.r[2] - r.r[0]) * s, (r.r[3] - r.r[1]) * s);
-    mctx.fillStyle = '#1d2b3a'; mctx.font = `${Math.max(9, s * 0.75)}px Arial`; mctx.textAlign = 'center';
-    if ((r.r[2] - r.r[0]) > 3.5 && (r.r[3] - r.r[1]) > 3) mctx.fillText(r.id, X((r.r[0] + r.r[2]) / 2), Y((r.r[1] + r.r[3]) / 2) + 4);
+    mctx.fillStyle = COL(r); mctx.fillRect(X(r.r[0]), Y(r.r[3]), (r.r[2] - r.r[0]) * s, (r.r[3] - r.r[1]) * s);
+    mctx.fillStyle = '#1d2b3a'; mctx.font = `${Math.max(8, s * 0.62)}px Arial`; mctx.textAlign = 'center';
+    if ((r.r[2] - r.r[0]) > 3.2 && (r.r[3] - r.r[1]) > 2.4) mctx.fillText(r.id, X((r.r[0] + r.r[2]) / 2), Y((r.r[1] + r.r[3]) / 2) + 4);
   }
   mctx.strokeStyle = '#fff'; mctx.lineWidth = 1; mctx.strokeRect(X(0), Y(BD), BW * s, BD * s);
-  mctx.strokeStyle = '#e8742b'; mctx.strokeRect(X(STAIR.x0), Y(STAIR.y1), (STAIR.x1 - STAIR.x0) * s, (STAIR.y1 - STAIR.y0) * s);
-  mctx.fillStyle = '#9fc0d6'; mctx.fillRect(X(LIFT.x0), Y(LIFT.y1), (LIFT.x1 - LIFT.x0) * s, (LIFT.y1 - LIFT.y0) * s);
-  mctx.fillStyle = '#fff'; mctx.font = 'bold 11px Arial'; mctx.textAlign = 'left'; mctx.fillText(lvl ? 'ETAJ +4,80' : 'PARTER ±0,00', 6, 14);
-  mctx.fillText('stradă ↓', 6, W - 6);
+  mctx.strokeStyle = '#e8742b'; for (const S of STAIRS) mctx.strokeRect(X(S.x0), Y(15.55), (S.x1 - S.x0) * s, (15.55 - 7.40) * s);
+  mctx.fillStyle = '#fff'; mctx.font = 'bold 11px Arial'; mctx.textAlign = 'left'; mctx.fillText(LEVEL_NAME[lvl], 6, 14);
+  mctx.fillText('← stradă (vest) · N ↑', 6, W - 6);
   const px = X(player.x), py = Y(player.y), yaw = camera.rotation.y;
   mctx.save(); mctx.translate(px, py); mctx.rotate(-yaw); mctx.fillStyle = '#e53935';
   mctx.beginPath(); mctx.moveTo(0, -9); mctx.lineTo(6, 7); mctx.lineTo(0, 3); mctx.lineTo(-6, 7); mctx.closePath(); mctx.fill(); mctx.restore();

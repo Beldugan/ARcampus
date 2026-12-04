@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import {buildVehicle} from './vehicles.js';
 import {transmissionCutaway,brakeCorner,emissionsCart,opticalHeadlightTester,tabletopTools,detailEngine,stampedSamples,cadPrototype,teachingWheel,bodyInWhite,detailSuspensionRig} from './mechanical-detail.js';
 import { T, labelTex, screenTex } from './textures.js';
-import { LEVEL_H, toWorld } from './plan-r06.js';
 import { GLTFLoader } from 'three/addons/GLTFLoader.js';
 import * as BGU from 'three/addons/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/meshopt_decoder.module.js';
@@ -1218,7 +1217,7 @@ function gelPrinter3D() {   // imprimantă cu gel (Gel Dispensing Printing): cam
 }
 
 // ------------------------------------------------------------------ fișe (informații)
-const D = {
+export const D = {
   ITP: 'Inspecție tehnică periodică (stație didactică)',
   DA: 'MR4103 Diagnosticarea autovehiculelor',
   SAA: 'MR4104 Sisteme auxiliare ale autovehiculelor',
@@ -1240,90 +1239,6 @@ const D = {
 // ------------------------------------------------------------------ amplasare
 const fmt = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',').replace(/,0$/, '');
 
-export function buildEquipment(scene) {
- const root=new THREE.Group();root.name='echipamente';scene.add(root);const items=[];
- // Reuse detailed equipment factories; positions are authored in the PDF's u/v coordinates.
- const put=(obj,u,v,angle,lvl,name='',disc='',collide=true,h=0)=>{
-  const[x,y]=toWorld(u,v);obj.position.set(x,LEVEL_H[lvl]+h,-y);obj.rotation.y=THREE.MathUtils.degToRad(90+angle);
-  obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-  const info=name?{name,disc,lucrari:['Amplasare propusă în planul R09; verificare cu fișa utilajului.'],sursa:'Plan R09 · fotografii concept · modele 3D proprii R10',desc:'Studiu conceptual, fără certificare de conformitate.'}:null;
-  if(info)obj.userData.info=info;obj.userData.plan={u,v,angle};root.add(obj);items.push({obj,lvl,collide,info});return obj;
- };
- const table=(u,v,lvl,pc=false,seed=1)=>put(pc?pcDesk2(seed,2):studentDesk(1.6,2),u,v,0,lvl,pc?'Post dublu CAD':'Masă dublă de seminar',pc?D.CAD:'Seminar');
- // Workshops: vehicle axes perpendicular to west facade; personnel corridor at v0.3..2.1 stays free.
- put(pit(7.7,1.1),22.5,7.7,90,0,'Canal didactic ITP',D.ITP,false);
- put(brakeTester(),22.5,4.3,90,0,'Stand de frânare',D.ITP,false);
- put(suspensionTester(),22.5,10.4,90,0,'Tester suspensie',D.ITP,false);
- put(sideSlip(),22.5,11.3,90,0,'Placă ripaj',D.ITP,false);
- put(car(0xb9bdc1,'golf'),22.5,7.25,90,0,'Volkswagen Golf · ITP (model orientativ)',D.ITP);
- put(gasCart(),25.05,9.9,0,0,'Analizor gaze',D.ITP);
- put(headlightTester(),24.7,4.2,90,0,'Regloscop',D.ITP);
- put(twoPostLift(true,0x263039,'duster'),28.6,7.25,90,0,'Post 1 · Dacia Duster pe elevator (model orientativ)',D.PRA);
- put(car(0xeef0f1,'clio',{openHood:true}),33.1,7.25,90,0,'Post 2 · Renault Clio, capotă deschisă (model orientativ)',D.DA);
- put(workbench(2.2),26.5,10.9,90,0,'Banc cu panou de scule · concept service',D.PRA);
- put(tireChanger(),34.1,3.5,90,0,'Mașină anvelope',D.PRA);
- put(wheelBalancer(),30.6,3.5,90,0,'Echilibror roți',D.PRA);
- for(const u of [28.6,33.1])put(extractionReel(2.1),u,9.8,0,0,'Extracție gaze la sursă',D.PRA,false,4.2);
- // Engines and student worktables match the new smaller P03 room.
- for(const [i,u]of[8.95,12.45,15.95].entries()){
-  put(engineRotStand(i===1?'dCi':'MPI'),u,10.65,0,0,'Stand motor '+(i+1),D.PCMAI);
-  put(extractionReel(2.2),u,10.65,0,0,'Extracție stand motor',D.PCMAI,false,4.2);
- }
- put(avlStation(),18,9.3,90,0,'AVL DiTEST',D.DA);
- for(const u of [8.8,11.1,13.4,15.8])for(const v of [3.8,6.1])table(u,v,0);
- put(enginePartsBench(1.8),17.7,3.8,0,0,'Banc cu pistoane, biele și arbore cotit',D.CCMAI);
- put(cylHeadsBench(1.8),17.7,6.1,0,0,'Banc cu chiulase și ax cu came',D.CCMAI);
- put(partsRack(),38.9,10.5,90,0,'Raft magazie',D.PRA);
- put(lockers(4),38.2,7.9,0,0,'Dulapuri vestiar','Anexe');
- put(bench(),38.2,6.6,0,0,'Bancă vestiar','Anexe');
- put(electricalPanel(),39.25,3.1,90,0,'Tablou electric','Instalații');
- put(compressor(),38.7,4.5,0,0,'Compresor','Instalații');
- // Sanitary fixtures are identical on the two floors. Clear turning/transfer areas remain empty.
- for(const lvl of [0,1]){
-  put(toilet(),.78,4.95,0,lvl,'WC adaptat','Grup sanitar');
-  put(sink(),2.8,5.08,0,lvl,'Lavoar accesibil','Grup sanitar',false);
-  for(const u of [4.23,5.88]){put(toilet(),u,11.8,0,lvl,'WC','Grup sanitar');put(sink(),u+.5,10.85,-90,lvl,'Lavoar','Grup sanitar',false);}
-  // support rails at the adapted WC; no obstruction in the transfer zone
-  const rail=new THREE.Group();Cy(rail,.018,.7,MAT.steel,0,0,0,'z',12);put(rail,.44,4.85,0,lvl,'Bară de sprijin','Accesibilitate',false,.75);
- }
- // R09: all first-floor academic space is assigned to laboratories.
- // Diagnostic/mechatronics: instrumented benches on one side, stand zone on the other.
- for(const [i,u]of[9.5,12.2,14.9,17.6].entries())put(labDesk(i,[],2),u,8.9,0,1,'Masă instrumentată',D.DA);
- for(const [i,u]of[8.3,10.5,12.7,14.9].entries())put(standMobil(i===3?'diag':'meca',i+1),u,11.65,0,1,'Stand mobil diagnosticare / mecatronică '+(i+1),D.MAM1);
- put(engineStandF1C(),17.9,11.1,0,1,'Motor F1C pe stand rotativ',D.DA);
- // HeV: central working aisle between desk row and low-voltage teaching equipment.
- for(const u of[21.9,24.5,27.1]){const desk=table(u,8.9,1,true,40+u);const kit=tabletopTools('electric');kit.position.set(0,.77,.05);kit.scale.setScalar(.5);desk.add(kit);}
- put(batteryMockup(),21,11.25,0,1,'Baterie didactică ≤60 V',D.HEV);
- put(emotorBench(),24,11.25,0,1,'Motor electric + invertor',D.HEV);
- put(displayTable([hybridCut],'Transmisie hibridă'),27.1,11.15,0,1,'Transmisie hibridă',D.HEV);
- // CAD and printing are parts of the same laboratory; machines have an enclosed service zone.
- for(const [i,u]of[30.5,32.2,33.9,35.6].entries())table(u,11.4,1,true,70+i);
- put(bigPrinter3D(),38.9,10.8,0,1,'Imprimantă 3D FDM','Fabricație aditivă');
- put(gelPrinter3D(),39.0,8.5,0,1,'Imprimantă gel / UV','Fabricație aditivă');
- // Car body: full perimeter clearance around the shell and a separate measurement station.
- put(biwShell(),13.5,2.6,0,1,'Caroserie în alb',D.CAR);
- put(doorStand(),18.9,1.2,0,1,'Ușă pe stand',D.CAR);
- put(measureArm(),17.25,2.6,0,1,'Braț de măsurare',D.CAR);
- put(sheetParts(),9.1,1.2,0,1,'Masă cu elemente de caroserie',D.CAR);
- put(draftingTableA0(),18.7,3.85,180,1,'Planșetă de desen A0',D.CAR);
- // CCA and dynamics are zoned in one shared 92.9 m² room; the middle circulation band is kept free.
- for(const [i,u]of[22,25,28].entries())put(displayTable(i===0?[gearboxCut,clutch]:i===1?[strut,steeringRack]:[brakeKit,wheelHub],'CCA',1.12),u,1.4,0,1,'Masă subansamble CCA',D.CCA);
- for(const u of[22,25,28])table(u,4.3,1,true,20+u);
- put(halfCarRig(),33.9,1.25,0,1,'Stand dinamic punte',D.DIN);
- put(shockTower(),31.2,1.15,0,1,'Stand amortizor',D.DIN);
- put(tireCage(),37.7,1.6,0,1,'Stand pneuri',D.DIN);
- for(const u of[32.6,35.5,38.3])table(u,4.3,1,true,30+u);
- for(const[u,v,kind]of[[12,12.12,'gear'],[24,12.12,'car'],[26,.42,'gear'],[35,.42,'dyn'],[13,.42,'chassis']])
-  put(poster(kind,1.7),u,v,v>6?0:180,1,'Planșă tehnică de laborator','Suport didactic',false);
- put(tvDisplay(1.6,'cad',92),7.18,10.2,90,1,'Ecran de prezentare','Diagnosticare',false);
- const occupied={};let person=0;
- for(const it of items.filter(it=>it.lvl===1&&it.obj.userData.chairs)){
-  const{u,v}=it.obj.userData.plan,room=v<6?'cca-dyn':u<19.5?'meca':u<29.5?'hev':'cad';
-  if((occupied[room]||0)>=4)continue;
-  const[cx,cz]=it.obj.userData.chairs[0],student=seatedStudent(person++%5);student.position.set(cx,0,cz);student.rotation.y=Math.PI;it.obj.add(student);occupied[room]=(occupied[room]||0)+1;
- }
- for(const[u,v,angle,lvl,variant]of[[31.3,6.2,90,0,5],[31.3,8.1,90,0,6],[24.5,7.2,-90,0,5],[10.7,8.8,180,0,3]]){
-  const obj=put(standingStudent(variant,.3),u,v,angle,lvl,'Cursant la lucru','Activitate didactică',true);obj.userData.person=true;
- }
- return{root,items};
-}
+// R11: factories exposed for the plan-driven placement module and geometry tests.
+export const FACT={brakeTester,suspensionTester,sideSlip,pit,headlightTester,gasCart,itpDesk,playDetector,twoPostLift,workbench,toolCabinet,tireChanger,wheelBalancer,oilDrainer,jack,x431,hoseReel,batteryTester,engineStand,smartCutaway,avlStation,extractionReel,studentDesk,chair,officeChair,pcDesk,pcDesk2,labScope,benchPSU,instrumentTable,rigolScope,labChair,laptop,usbDaq,labDesk,partsRack,tvDisplay,whiteboard,projectorScreen,mechaBench,standMobil,toolWall,rackCabinet,halfCarRig,tireCage,shockTower,electricalPanel,boilerUnit,canBoard,pegPanelStand,injectorStand,displayTable,stool,steeringRack,wheelScales,tireRack,brakeHydStand,crashBoxes,measureArm,poster,engineModel,engineRotStand,cylHeadsBench,greyCabinets,enginePartsBench,gearboxCut,clutch,axle,strut,cardanShaft,wheelHub,brakeKit,biwShell,doorStand,sheetParts,steelTable,batteryMockup,emotorBench,draftingTableA0,hvToolMat,wallbox,hvCabinet,hybridCut,extinguisher,lockers,toilet,sink,noticeBoard,bench,compressor,bigPrinter3D,gelPrinter3D,car,
+ credenza,videoWall,bookcase,plant,loungeChair,coffeeTable,boardTable,execChair,engineStandF1C,workshopBench};
