@@ -183,7 +183,10 @@ export function buildEquipment(scene) {
   let n = 1;
   rowsX.forEach((xr, k) => { for (let j = 0; j < 9; j++) { if (omit[k]?.includes(j)) continue; put(R.velvetArmchair(n), xr - 0.26, 11.25 + 0.60 * j, 90, L2, `Fotoliu R${k + 1} · loc ${n++}`, 'Sală multimedia', [], { h: tierH[k] }); } });
   put(R.pmrFloorMark(0.5, 1.14), 24.07, 11.55, 0, L2, 'Loc PMR cu însoțitor (rândul 1)', 'Accesibilitate (NP 051)', [], { collide: false });
-  for (const [len, x, y, r] of [[10.875, 22.66, 17.28, 0], [10.875, 22.66, 10.02, 180]]) deco(R.hallWallFinish(len), x, y, r, L2);
+  // placaj nuc + panouri textile: pe peretele de sud se întrerupe în dreptul ușii principale (x 22,85–24,25), ca ușa să se vadă și din sală
+  deco(R.hallWallFinish(10.875), 22.6625, 17.28, 0, L2);
+  for (const [x0, x1] of [[17.225, 22.79], [24.31, 28.10]]) deco(R.hallWallFinish(x1 - x0), (x0 + x1) / 2, 10.02, 180, L2);
+  deco(R.hallWallFinish(1.52, 1.95), 23.55, 10.02, 180, L2, 2.1);
   put(R.presidiumTable(3.0), 26.775, 13.65, -90, L2, 'Prezidiu din nuc – 4 locuri', 'Sală multimedia', ['Microfoane gooseneck', 'Conexiuni HDMI / USB-C'], { h: 0.45 });
   for (const y of [12.575, 13.325, 14.075, 14.825]) put(R.presidiumChair(), 27.40, y, -90, L2, '', '', [], { h: 0.45 });
   put(R.lectern(), 26.50, 11.05, -90, L2, 'Pupitru de vorbitor cu display tactil', 'Sală multimedia', [], { h: 0.45 });
@@ -197,9 +200,9 @@ export function buildEquipment(scene) {
   for (const y of [12.50, 14.80]) deco(R.ceilingMic(), 22.0, y, 0, L2, 4.0);
   for (const [x, y, r, h] of [[17.30, 13.65, 90, 2.6], [17.30, 10.60, 90, 2.6], [17.30, 16.70, 90, 2.6], [28.0, 16.80, -90, 2.4]]) put(R.ptzCamera(), x, y, r, L2, 'Cameră PTZ 4K cu urmărire automată', 'Sală multimedia – streaming', [], { collide: false, h });
   // E2.11 Regie AV și E2.12 sas
-  for (const y of [14.20, 14.95, 15.70]) put(R.serverRack(2.0), 14.85, y, 90, L2, 'Rack 42U AV + streaming', 'Regie AV', ['Mixer video 4K, encoder RTMP / SRT, înregistrare', 'Procesor audio DSP, amplificatoare'], { h: 0.6 });
-  put(R.regieDesk(2.6), 16.55, 15.70, -90, L2, 'Pupitru de regie – 2 operatori', 'Regie AV', ['Mixaj video și audio live', 'Comanda camerelor PTZ și a scenariilor de iluminat'], { h: 0.6 });
-  for (const y of [15.0, 16.3]) put(R.officeChair(), 15.75, y, 90, L2, '', '', [], { h: 0.6 });
+  for (const y of [14.20, 14.95, 15.70]) put(R.serverRack(2.0), 14.85, y, 90, L2, 'Rack 42U AV + streaming', 'Regie AV', ['Mixer video 4K, encoder RTMP / SRT, înregistrare', 'Procesor audio DSP, amplificatoare']);
+  put(R.regieDesk(2.6), 16.55, 15.70, -90, L2, 'Pupitru de regie – 2 operatori', 'Regie AV', ['Mixaj video și audio live', 'Comanda camerelor PTZ și a scenariilor de iluminat']);
+  for (const y of [15.0, 16.3]) put(R.officeChair(), 15.75, y, 90, L2);
   put(R.wardrobe(1.4), 14.50, 12.70, 90, L2, 'Garderobă', 'Sas acustic / foaier'); put(R.infoTotem(), 14.55, 11.45, 90, L2, 'Display program eveniment', 'Sas acustic / foaier');
   // WC etaj 2
   put(F.toilet(), 0.90, 0.61, 180, L2, 'WC', 'Grup sanitar'); put(F.toilet(), 2.10, 0.61, 180, L2, 'WC', 'Grup sanitar');

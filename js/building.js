@@ -70,7 +70,7 @@ export function buildBuilding(scene) {
   for (const rm of ROOMS) {
     const [x0, y0, x1, y1] = rm.r, base = LEVEL_H[rm.lvl], w = x1 - x0, d = y1 - y0;
     if (rm.hallFloor && rm.id === 'E2.10') hallFloors(base);
-    else if (rm.id === 'E2.12') sasFloors(base, rm);
+    else if (rm.id === 'E2.12') plane(x0, y0, x1, y1, base + 0.008, m.carpet);
     else if (rm.raised) { box(x0, y0, x1, y1, base, base + rm.raised, floorMat('raised', w, d)); }
     else plane(x0, y0, x1, y1, base + 0.008, floorMat(rm.floor, w, d));
     if (rm.lift) continue;
@@ -255,12 +255,6 @@ export function buildBuilding(scene) {
     for (let x = px0 + 0.4; x < px1 - 0.2; x += 1.2) box(x, py0 + 0.02, x + 0.12, py0 + 0.06, base + 0.25, base + 0.29, m.ledWarm, false);   // balizaj de ghidare
     box(25.70, y0, 28.10, y1, base, base + HALL.stageH, m.walnut);
     for (let k = 0; k < 3; k++) box(24.80 + k * 0.30, 10.05, 25.70, 10.95, base, base + (k + 1) * 0.15, m.walnut);
-  }
-  function sasFloors(base, rm) {
-    const [x0, y0, x1, y1] = rm.r; plane(x0, y0, x1, y1, base + 0.008, m.carpet);
-    const [sx0, sx1, sy0, sy1] = HALL.sasSteps;
-    for (let k = 0; k < 4; k++) box(sx0, sy0 + k * 0.30, sx1, sy1, base, base + (k + 1) * 0.15, m.carpet);
-    box(sx0, sy1, x1, 13.50, base, base + 0.60, m.carpet);
   }
   function hallCeiling(base, rm) {
     const [x0, y0, x1, y1] = rm.r, h = base + 4.05;

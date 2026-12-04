@@ -55,7 +55,7 @@ room('E2.07', 'Lab. Aerodinamică, Propulsie și Integrare UAV', 2, [17.115, 0.3
 room('E2.08', 'Coridor', 2, [0.30, 7.75, 28.10, 9.85], 'stone', { hall: true, area: 58.38 });
 room('E2.09', 'Lab. Sisteme Autonome și Mobilitate Multimodală – arenă de zbor', 2, [0.30, 10.00, 14.075, 17.30], 'vinyl', { area: 100.56, seats: 25, h: 3.9 });
 room('E2.10', 'Sală multimedia – conferințe și evenimente hibride', 2, [17.225, 10.00, 28.10, 17.30], 'carpet', { area: 79.39, seats: 50, h: 4.05, ceil: 'coffer', hallFloor: true });
-room('E2.11', 'Regie AV și streaming', 2, [14.325, 13.65, 17.075, 17.30], 'raised', { area: 10.04, h: 3.3, raised: 0.6 });
+room('E2.11', 'Regie AV și streaming', 2, [14.325, 13.65, 17.075, 17.30], 'raised', { area: 10.04, h: 3.3, raised: 0.02 });
 room('E2.12', 'Sas acustic / foaier sală', 2, [14.325, 10.00, 17.075, 13.50], 'carpet', { area: 9.63, hallFloor: true });
 export const ROOM_AREA = {};
 for (const r of ROOMS) { ROOM_AREA[r.id] = r.area; r.name += ` · ${String(r.area.toFixed(2)).replace('.', ',')} m²` + (r.seats ? ` · ${r.seats} loc.` : ''); }
@@ -138,9 +138,9 @@ function shell(lvl, s, n, w, e) {
   wall(0.30, 2.825, 4.225, 2.975, L);
   for (const x of [1.5, 2.7]) { wall(x, 0.30, x + 0.05, 1.9, L, null, [], 'cubicle'); wall(x, 3.30, x + 0.05, 5.15, L, null, [], 'cubicle'); }
   wall(14.075, 10.0, 14.325, BD - E, L, null, [], 'acoustic');                     // perete acustic dublu arenă | regie/sas
-  // sas | sală: ușa participanților (podest +0,60 → culoarul din spatele rândului 6) și ușa spre scenă (±0 → culoarul lateral sud)
-  wall(17.075, 10.0, 17.225, BD - E, L, null, [door(10.05, 10.90), rdbl(12.22, 13.45, 0.6), glass(14.2, 16.9, 1.5, 2.9)], 'acoustic');
-  wall(14.325, 13.50, 17.075, 13.65, L, null, [rdoor(15.8, 16.7, 0.6)]);
+  // sas | sală: o singură ușă, la ±0, spre culoarul lateral sud care duce la treptele scenei (fără trepte în sas)
+  wall(17.075, 10.0, 17.225, BD - E, L, null, [door(10.05, 10.90), glass(14.2, 16.9, 0.9, 2.4)], 'acoustic');
+  wall(14.325, 13.50, 17.075, 13.65, L, null, [door(15.8, 16.7)]);
 }
 export const WALLS = PW.filter(w => w[2] > w[0] && w[3] > w[1]).map(([x0, y0, x1, y1, lvl, ext, ops, kind]) => {
   const alongX = (x1 - x0) >= (y1 - y0);
@@ -199,8 +199,6 @@ export function surfacesAt(x, y) {
   if (x >= 0 && x <= BW && y >= 0 && y <= BD) {
     const s = [0, H1];
     if (x >= 17.225 && y >= 10.0 && y <= BD - E) s.push(H2 + hallFloor(x, y));
-    else if (x >= 14.325 && x <= 17.075 && y >= 13.65 && y <= BD - E) s.push(H2 + 0.6);
-    else if (x >= 14.325 && x < 17.225 && y >= 10.0 && y < 13.65) s.push(H2 + sasFloor(x, y));
     else s.push(H2);
     return s;
   }
