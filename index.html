@@ -6,17 +6,17 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Corp Campus AR · tur virtual 3D · R10</title>
-<link rel="stylesheet" href="css/style.css?v=r10-detail-1">
+<title>Corp Campus AR · tur virtual 3D · R11 · P+2E rev. C</title>
+<link rel="stylesheet" href="css/style.css?v=r11-revc-1">
 <script type="importmap">
-{ "imports": { "three": "./lib/three/three.module.js", "three/addons/": "./lib/three/addons/", "./js/building.js": "./js/building.js?v=r10-detail-1", "./js/perf.js": "./js/perf.js?v=r10-detail-1", "./js/equipment.js": "./js/equipment.js?v=r10-detail-1", "./js/vehicles.js": "./js/vehicles.js?v=r10-detail-1", "./js/mechanical-detail.js": "./js/mechanical-detail.js?v=r10-detail-1" } }
+{ "imports": { "three": "./lib/three/three.module.js", "three/addons/": "./lib/three/addons/", "./js/building.js": "./js/building.js?v=r11-revc-1", "./js/perf.js": "./js/perf.js?v=r11-revc-1", "./js/equipment.js": "./js/equipment.js?v=r11-revc-1", "./js/vehicles.js": "./js/vehicles.js?v=r11-revc-1", "./js/mechanical-detail.js": "./js/mechanical-detail.js?v=r11-revc-1", "./js/equipment-r11.js": "./js/equipment-r11.js?v=r11-revc-1", "./js/furnish-r11.js": "./js/furnish-r11.js?v=r11-revc-1", "./js/plan-r11.js": "./js/plan-r11.js?v=r11-revc-1", "./js/site.js": "./js/site.js?v=r11-revc-1", "./js/detail.js": "./js/detail.js?v=r11-revc-1", "./js/textures.js": "./js/textures.js?v=r11-revc-1" } }
 </script>
 </head>
 <body>
 <div id="app"></div>
 <div id="render-status" role="status">Pregătim turul 3D…</div>
 <div id="crosshair"></div>
-<nav id="views" aria-label="Mod de vizualizare"><button data-view="tour" aria-pressed="true">Tur 3D</button><button data-view="0" aria-pressed="false">Plan parter</button><button data-view="1" aria-pressed="false">Plan etaj</button></nav>
+<nav id="views" aria-label="Mod de vizualizare"><button data-view="tour" aria-pressed="true">Tur 3D</button><button data-view="0" aria-pressed="false">Plan parter</button><button data-view="1" aria-pressed="false">Plan etaj 1</button><button data-view="2" aria-pressed="false">Plan etaj 2</button></nav>
 <div id="room" class="hud"></div>
 <canvas id="minimap" width="240" height="240"></canvas>
 <div id="card" class="hidden"></div>
@@ -27,15 +27,15 @@
   <div id="tplist"></div>
 </div>
 <div id="keys">
-  <div class="kh">AR CAMPUS · R10</div><div class="kf">Plan R09 · aparatură detaliată R10<br>S1 interioară · S2 exterioară<br>Flotă variată · cursanți în săli și service</div>
+  <div class="kh">AR CAMPUS · R11</div><div class="kf">Corp Service &amp; ITP Student · P+2E · planșe rev. C<br>Mobilier și dotări la pozițiile din planuri<br>Scări exterioare S1 (vest) și S2 (est) · lift PMR 3 stații</div>
   <div><kbd>↑</kbd><kbd>↓</kbd> / <kbd>W</kbd><kbd>S</kbd> înainte · înapoi</div>
   <div><kbd>←</kbd><kbd>→</kbd> rotire · <kbd>A</kbd><kbd>D</kbd> pas lateral</div>
   <div><b>clic + trage</b> cu mouse-ul – privire</div>
   <div><kbd>Shift</kbd> rapid · <kbd>PgUp</kbd><kbd>PgDn</kbd> privire sus/jos</div>
-  <div><kbd>E</kbd> lift · <kbd>M</kbd> hartă · <kbd>1</kbd>–<kbd>9</kbd> teleport</div>
+  <div><kbd>E</kbd> lift (parter → E1 → E2) · <kbd>M</kbd> hartă · <kbd>1</kbd>–<kbd>9</kbd> teleport</div>
   <div><kbd>C</kbd> / <kbd>N</kbd> imagine concept · <kbd>Q</kbd> calitate</div>
   <div class="kf">Privește un echipament pentru fișa lui<br><kbd>H</kbd> ascunde acest panou</div>
 </div>
-<script type="module" src="js/boot.js?v=r10-detail-1"></script>
+<script type="module" src="js/boot.js?v=r11-revc-1"></script>
 </body>
 </html>

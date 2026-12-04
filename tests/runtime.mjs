@@ -11,7 +11,7 @@ testRenderer.loop();assert.equal(renderCount,0,'must wait for scene optimization
 await new Promise(r=>setTimeout(r,50));assert.equal(OPT_DONE,true);
 for(let i=0;i<15;i++)testRenderer.loop();
 assert(renderCount>0,'startup must draw the scene');
-APP.setPlanView(1);testRenderer.loop();assert.equal(APP.camera.position.y,46.8);
+APP.setPlanView(1);testRenderer.loop();assert.equal(APP.camera.position.y,38.8);APP.setPlanView(2);testRenderer.loop();assert.equal(APP.camera.position.y,42.4);
 APP.setPlanView(null);testRenderer.loop();
 assert.equal(testRenderer.ratio,1.25);
 console.log('Runtime startup, first render, plan/tour switching passed (mock GPU).');
